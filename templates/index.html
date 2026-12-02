@@ -1,0 +1,2766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="A friendly educational medical assistant for health questions, information, and image analysis.">
+    <meta name="theme-color" content="#173b4a">
+    <title>MediAssist AI | Health information companion</title>
+    <link rel="icon" type="image/svg+xml" href="/assets/mediassist-ai-favicon.svg">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --brand-teal: #0f766e;
+            --brand-teal-dark: #115e59;
+            --brand-teal-soft: #d9f3ee;
+            --brand-mint: #ecfdf5;
+        }
+        body {
+            background-color: #f0f7f5;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .btn-primary {
+            background-color: var(--brand-teal);
+            border-color: var(--brand-teal);
+        }
+        .btn-primary:hover,
+        .btn-primary:focus,
+        .btn-primary:active {
+            background-color: var(--brand-teal-dark);
+            border-color: var(--brand-teal-dark);
+        }
+        .chat-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: #fff;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            height: 90vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .chat-header {
+            padding: 15px 20px;
+            border-bottom: 1px solid #eaeaea;
+            background-color: var(--brand-mint);
+            border-top-left-radius: 15px;
+            border-top-right-radius: 15px;
+        }
+        .chat-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        .chat-footer {
+            padding: 15px;
+            border-top: 1px solid #eaeaea;
+            background-color: var(--brand-mint);
+            border-bottom-left-radius: 15px;
+            border-bottom-right-radius: 15px;
+        }
+        .message {
+            max-width: 80%;
+            margin-bottom: 15px;
+            padding: 10px 15px;
+            border-radius: 15px;
+            position: relative;
+        }
+        .user-message {
+            background-color: var(--brand-teal-soft);
+            color: #000;
+            align-self: flex-end;
+            border-bottom-right-radius: 0;
+        }
+        .assistant-message {
+            background-color: #f5f5f5;
+            color: #000;
+            align-self: flex-start;
+            border-bottom-left-radius: 0;
+        }
+        .agent-tag {
+            display: inline-block;
+            background-color: #ccfbf1;
+            color: var(--brand-teal);
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.8em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .message-input {
+            border-radius: 20px;
+            padding: 10px 15px;
+            resize: none;
+        }
+        .file-upload-container {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+        }
+        .file-upload-btn {
+            border: none;
+            color: white;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            cursor: pointer;
+        }
+        .file-upload-input {
+            position: absolute;
+            top: 0;
+            right: 0;
+            margin: 0;
+            padding: 0;
+            font-size: 20px;
+            cursor: pointer;
+            opacity: 0;
+            filter: alpha(opacity=0);
+        }
+        .preview-container {
+            margin-top: 10px;
+            display: none;
+        }
+        .preview-image {
+            max-width: 100px;
+            max-height: 100px;
+            border-radius: 5px;
+        }
+        .result-image {
+            max-width: 300px;
+            max-height: 300px;
+            border-radius: 5px;
+            margin-top: 10px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+        .image-side-by-side {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .image-container {
+            flex: 1;
+            min-width: 200px;
+        }
+        .image-caption {
+            font-size: 0.85em;
+            text-align: center;
+            margin-top: 5px;
+            color: #666;
+        }
+        .thinking {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+        }
+        .dot {
+            height: 8px;
+            width: 8px;
+            margin-right: 5px;
+            background-color: var(--brand-teal);
+            border-radius: 50%;
+            display: inline-block;
+            animation: pulse 1.5s infinite ease-in-out;
+        }
+        .dot:nth-child(2) {
+            animation-delay: 0.3s;
+        }
+        .dot:nth-child(3) {
+            animation-delay: 0.6s;
+        }
+        @keyframes pulse {
+            0% { transform: scale(0.8); opacity: 0.5; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(0.8); opacity: 0.5; }
+        }
+        .sidebar {
+            background-color: var(--brand-mint);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            height: 90vh;
+            overflow-y: auto;
+        }
+        .sidebar h5 {
+            margin-bottom: 15px;
+            border-bottom: 1px solid #eaeaea;
+            padding-bottom: 10px;
+        }
+        .agent-info {
+            margin-bottom: 15px;
+        }
+        .agent-info h6 {
+            color: var(--brand-teal);
+        }
+        .medical-disclaimer {
+            margin: 10px 0 0;
+            padding: 8px 12px;
+            border-left: 4px solid var(--brand-teal);
+            border-radius: 4px;
+            background-color: var(--brand-teal-soft);
+            color: var(--brand-teal-dark);
+        }
+        .brand-logo {
+            width: 190px;
+            height: auto;
+        }
+        .developer-credit {
+            display: block;
+            margin-top: 4px;
+        }
+        .footer-credit {
+            display: block;
+            margin-top: 10px;
+            text-align: center;
+        }
+        .about-credit {
+            display: block;
+            margin-top: 8px;
+        }
+        @media (max-width: 768px) {
+            .sidebar {
+                height: auto;
+                margin-bottom: 15px;
+            }
+        }
+
+
+        .message table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 10px 0;
+            font-size: 0.9em;
+        }
+
+        .message th, .message td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+
+        .message th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+
+        .message tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+
+        .message tr:hover {
+            background-color: #f0f0f0;
+        }
+    </style>
+    <style>
+        :root {
+            --brand-teal: #276b5c;
+            --brand-teal-dark: #1c5448;
+            --brand-teal-soft: #e9f2ec;
+            --brand-mint: #f6f7f2;
+            --ink: #253631;
+            --muted: #747e79;
+            --line: #e3e7e0;
+        }
+
+        body {
+            min-height: 100vh;
+            color: var(--ink);
+            background: #f3f3ee;
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .container-fluid.py-4 {
+            display: flex;
+            max-width: 1480px;
+            min-height: 100vh;
+            margin: 0 auto;
+            padding: 30px !important;
+            align-items: center;
+        }
+
+        .container-fluid.py-4 > .row {
+            display: grid;
+            grid-template-columns: 250px minmax(0, 1fr);
+            gap: 28px;
+            width: 100%;
+            margin: 0;
+        }
+
+        .container-fluid.py-4 > .row > .col-md-3,
+        .container-fluid.py-4 > .row > .col-md-9 {
+            width: auto;
+            min-width: 0;
+            padding: 0;
+        }
+
+        .container-fluid.py-4 > .row > .col-md-3 {
+            margin-bottom: 0 !important;
+        }
+
+        .sidebar {
+            display: flex;
+            height: min(840px, calc(100vh - 60px));
+            flex-direction: column;
+            padding: 20px 20px 18px 4px;
+            overflow-y: auto;
+            color: var(--ink);
+            background: transparent;
+            border: 0;
+            border-right: 1px solid #dfe3dc;
+            border-radius: 0;
+            box-shadow: none;
+        }
+
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            margin-bottom: 25px;
+        }
+
+        .brand-mark {
+            display: grid;
+            width: 42px;
+            height: 42px;
+            flex: 0 0 42px;
+            place-items: center;
+            color: #276b5c;
+            background: #e4eee6;
+            border-radius: 11px;
+            font-size: 18px;
+        }
+
+        .sidebar-brand h5 {
+            margin: 0;
+            color: #263c35;
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: -.4px;
+        }
+
+        .sidebar-brand small,
+        .sidebar-intro,
+        .sidebar-note {
+            color: #77817b;
+        }
+
+        .sidebar-brand small {
+            display: block;
+            margin-top: 2px;
+            font-size: 10px;
+        }
+
+        .sidebar-intro {
+            margin: 0 15px 25px 0;
+            font-size: 12px;
+            line-height: 1.65;
+        }
+
+        .sidebar-section-title {
+            margin: 0 0 9px;
+            color: #8a938c;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+        }
+
+        .agent-list {
+            display: grid;
+            gap: 0;
+        }
+
+        .agent-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 3px;
+            color: #43534d;
+            background: transparent;
+            border: 0;
+            border-bottom: 1px solid #e6e9e3;
+            border-radius: 0;
+            font-size: 11.5px;
+        }
+
+        .agent-item i {
+            width: 15px;
+            color: #578476;
+            text-align: center;
+        }
+
+        .agent-item .coming-soon {
+            margin-left: auto;
+            color: #a26f51;
+            font-size: 8px;
+            letter-spacing: .3px;
+        }
+
+        .sidebar details {
+            margin-top: 14px;
+            color: #46564f;
+            background: transparent;
+            border: 0;
+            border-bottom: 1px solid #e2e6df;
+            border-radius: 0;
+        }
+
+        .sidebar details summary {
+            padding: 9px 2px;
+            cursor: pointer;
+            font-size: 11.5px;
+            font-weight: 600;
+        }
+
+        .sidebar details ul {
+            margin: 0;
+            padding: 0 4px 12px 29px;
+            color: #737d77;
+            font-size: 11px;
+            line-height: 1.55;
+        }
+
+        .sidebar-note {
+            margin: 14px 0 0;
+            font-size: 10px;
+            line-height: 1.45;
+        }
+
+        #clear-chat {
+            margin-top: auto !important;
+            padding: 9px 11px;
+            color: #48665c;
+            background: transparent;
+            border-color: #cfd8d0;
+            border-radius: 9px;
+            font-size: 11px;
+            text-align: left;
+        }
+
+        #clear-chat:hover {
+            color: #1c5448;
+            background: #eaf2eb;
+            border-color: #b8cbbd;
+        }
+
+        .chat-container {
+            width: 100%;
+            max-width: none;
+            height: min(840px, calc(100vh - 60px));
+            min-height: 560px;
+            overflow: hidden;
+            background: #fff;
+            border: 1px solid #e4e7e0;
+            border-radius: 14px;
+            box-shadow: 0 8px 28px rgba(36, 51, 42, .055);
+        }
+
+        .chat-header {
+            padding: 22px 30px 17px;
+            background: #fff;
+            border-bottom: 1px solid var(--line);
+            border-radius: 0;
+        }
+
+        .chat-header-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+        }
+
+        .header-context {
+            color: #78827b;
+            font-size: 9px;
+            font-weight: 650;
+            letter-spacing: .9px;
+        }
+
+        .header-context::before {
+            display: inline-block;
+            width: 18px;
+            height: 1px;
+            margin: 0 8px 3px 0;
+            background: #b98c67;
+            content: "";
+        }
+
+        .assistant-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 7px 11px;
+            color: #738078;
+            background: transparent;
+            border: 0;
+            border-radius: 0;
+            font-size: 9px;
+            font-weight: 600;
+            letter-spacing: .8px;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .assistant-status i {
+            color: #719982;
+            font-size: 7px;
+        }
+
+        .chat-heading {
+            margin: 15px 0 3px;
+            color: #35473f;
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: 20px;
+            font-weight: 400;
+        }
+
+        .chat-subheading {
+            color: #7d8781;
+            font-size: 11px;
+        }
+
+        .medical-disclaimer {
+            margin: 13px 0 0;
+            padding: 7px 10px;
+            color: #75684b;
+            background: #faf8f1;
+            border: 0;
+            border-left: 2px solid #c5a96c;
+            border-radius: 0 5px 5px 0;
+            font-size: 10px;
+        }
+
+        .chat-body {
+            gap: 12px;
+            padding: 25px clamp(18px, 5vw, 58px);
+            background: #fbfbf8;
+            scroll-behavior: smooth;
+        }
+
+        .welcome-panel {
+            width: min(100%, 780px);
+            margin: auto;
+            padding: 18px 5px;
+            background: transparent;
+            border: 0;
+            border-radius: 0;
+            box-shadow: none;
+        }
+
+        .welcome-lead {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+        }
+
+        .welcome-overline {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 13px;
+            color: #638171;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 1.1px;
+            text-transform: uppercase;
+        }
+
+        .welcome-overline::before {
+            width: 22px;
+            height: 1px;
+            background: #b98c67;
+            content: "";
+        }
+
+        .welcome-art {
+            width: 130px;
+            height: 84px;
+            flex: 0 0 auto;
+            color: #6e9a80;
+        }
+
+        .welcome-art path {
+            fill: none;
+            stroke: currentColor;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            stroke-width: 2;
+        }
+
+        .welcome-art circle {
+            fill: #f1e6d6;
+            stroke: #b98c67;
+            stroke-width: 1.5;
+        }
+
+        .welcome-panel h1 {
+            margin: 0 0 11px;
+            color: #293d34;
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: clamp(30px, 3.5vw, 43px);
+            font-weight: 400;
+            letter-spacing: -1.4px;
+            line-height: 1.12;
+        }
+
+        .heading-accent {
+            color: #527b65;
+            font-style: italic;
+        }
+
+        .welcome-panel > p {
+            max-width: 540px;
+            margin: 0;
+            color: #717d76;
+            font-size: 13px;
+            line-height: 1.75;
+        }
+
+        .prompt-label {
+            margin: 30px 0 5px;
+            color: #777f79;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .prompt-list {
+            display: grid;
+            max-width: 680px;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            column-gap: 24px;
+        }
+
+        .prompt-chip {
+            display: grid;
+            min-width: 0;
+            grid-template-columns: 34px minmax(0, 1fr) 14px;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 2px;
+            color: #354b40;
+            background: transparent;
+            border: 0;
+            border-bottom: 1px solid #e2e6de;
+            border-radius: 0;
+            font-size: 11px;
+            text-align: left;
+            transition: color .18s ease, border-color .18s ease;
+        }
+
+        .prompt-chip:hover {
+            color: #1c6a55;
+            border-color: #8eae98;
+        }
+
+        .prompt-icon {
+            display: grid;
+            width: 32px;
+            height: 32px;
+            place-items: center;
+            color: #587d69;
+            background: #edf2eb;
+            border-radius: 9px;
+            font-size: 12px;
+        }
+
+        .prompt-chip > span:nth-child(2) {
+            display: grid;
+            gap: 3px;
+        }
+
+        .prompt-title {
+            font-weight: 650;
+        }
+
+        .prompt-detail {
+            color: #849087;
+            font-size: 10px;
+            font-weight: 400;
+        }
+
+        .prompt-arrow {
+            color: #9aa39b;
+            font-size: 10px;
+        }
+
+        .message {
+            max-width: min(82%, 760px);
+            padding: 12px 15px;
+            border-radius: 13px;
+            line-height: 1.65;
+        }
+
+        .user-message {
+            color: #294239;
+            background: #eaf2eb;
+            border: 1px solid #dce8dd;
+            border-bottom-right-radius: 4px;
+            box-shadow: none;
+        }
+
+        .assistant-message {
+            color: #35443e;
+            background: #fff;
+            border: 1px solid #e8ebe5;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 2px 8px rgba(36, 51, 42, .025);
+        }
+
+        .assistant-message p:last-child,
+        .user-message p:last-child {
+            margin-bottom: 0;
+        }
+
+        .agent-tag {
+            padding: 0;
+            color: #668271;
+            background: transparent;
+            border: 0;
+            border-radius: 0;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: .7px;
+            text-transform: uppercase;
+        }
+
+        .chat-footer {
+            padding: 12px 24px 11px;
+            background: #fff;
+            border-top: 1px solid var(--line);
+            border-radius: 0;
+        }
+
+        #chat-form {
+            gap: 8px;
+            padding: 7px 8px;
+            align-items: flex-end;
+            background: #fafbf8;
+            border: 1px solid #dfe5dc;
+            border-radius: 12px;
+            box-shadow: none;
+            transition: border-color .2s ease, box-shadow .2s ease;
+        }
+
+        #chat-form:focus-within {
+            border-color: #84a894;
+            box-shadow: 0 0 0 3px rgba(67, 117, 86, .08);
+        }
+
+        .file-upload-container {
+            flex: 0 0 auto;
+            margin: 0 !important;
+        }
+
+        .file-upload-btn {
+            width: 42px;
+            height: 42px;
+            color: #63766b;
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: 9px;
+        }
+
+        .file-upload-btn:hover {
+            color: #245c49;
+            background: #edf3ec;
+        }
+
+        .file-upload-input {
+            width: 42px;
+            height: 42px;
+        }
+
+        .risk-upload-btn {
+            display: inline-flex;
+            width: 78px;
+            height: 42px;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            color: #63766b;
+            background: #f2f5ef;
+            border: 1px solid #e4e9e1;
+            border-radius: 9px;
+            font-size: 10px;
+        }
+
+        .risk-upload-btn:hover {
+            color: #245c49;
+            background: #eaf2eb;
+        }
+
+        .risk-upload-container .file-upload-input {
+            width: 78px;
+            height: 42px;
+        }
+
+        #voice-record-btn {
+            width: 42px;
+            height: 42px;
+            margin: 0 !important;
+            color: #63766b;
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: 9px !important;
+        }
+
+        #voice-record-btn:hover {
+            color: #245c49;
+            background: #edf3ec;
+        }
+
+        #voice-record-btn.btn-danger {
+            color: #fff;
+            background: #c94c55;
+        }
+
+        #message-input {
+            min-height: 42px;
+            max-height: 150px;
+            padding: 11px 8px;
+            color: var(--ink);
+            border: 0;
+            border-radius: 12px;
+            box-shadow: none;
+            font-size: 13px;
+        }
+
+        #message-input:focus {
+            box-shadow: none;
+        }
+
+        #message-input::placeholder {
+            color: #929b93;
+        }
+
+        #chat-form [type="submit"] {
+            width: 72px !important;
+            height: 44px !important;
+            flex: 0 0 72px;
+            margin: 0 !important;
+            color: #fff;
+            background: #276b5c;
+            border: 0;
+            border-radius: 9px !important;
+            box-shadow: none;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        #chat-form [type="submit"]:hover {
+            background: #1c5448;
+        }
+
+        .preview-container {
+            padding: 4px 8px 8px;
+        }
+
+        .preview-image {
+            width: 60px;
+            height: 60px;
+            object-fit: cover;
+            border: 1px solid #e2e7df;
+            border-radius: 8px;
+        }
+
+        .risk-file-preview {
+            display: none;
+            max-width: 100%;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 9px;
+            color: #48665c;
+            background: #f1f5ef;
+            border: 1px solid #e2e9df;
+            border-radius: 8px;
+            font-size: 10px;
+        }
+
+        .risk-file-preview span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .risk-file-preview button {
+            flex: 0 0 auto;
+        }
+
+        .report-attachment-summary {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            color: #dcece3;
+            font-size: 11px;
+        }
+
+        .user-message .report-attachment-summary {
+            color: #48665c;
+        }
+
+        .composer-hint,
+        .footer-credit {
+            display: block;
+            margin: 8px 4px 0;
+            color: #8a938c;
+            font-size: 9px;
+            text-align: left;
+        }
+
+        .thinking {
+            width: fit-content;
+            min-width: 80px;
+        }
+
+        .dot {
+            background: #158b7f;
+        }
+
+        .message table {
+            overflow: hidden;
+            border: 1px solid #e1e9ed;
+            border-radius: 10px;
+        }
+
+        .message th {
+            color: #315d4a;
+            background: #edf3ec;
+        }
+
+        .message th,
+        .message td {
+            border-color: #e1e9ed;
+        }
+
+        .audio-controls .btn,
+        .validate-btn {
+            border-radius: 10px;
+        }
+
+        .medical-disclaimer + .chat-body {
+            border-top: 0;
+        }
+
+        @media (max-width: 900px) {
+            .container-fluid.py-4 {
+                padding: 14px !important;
+            }
+
+            .container-fluid.py-4 > .row {
+                grid-template-columns: 230px minmax(0, 1fr);
+                gap: 14px;
+            }
+
+            .sidebar {
+                padding: 20px 15px;
+            }
+        }
+
+        @media (max-width: 680px) {
+            .container-fluid.py-4 {
+                display: block;
+                min-height: 100vh;
+                padding: 10px !important;
+            }
+
+            .container-fluid.py-4 > .row {
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .sidebar {
+                height: auto;
+                max-height: 220px;
+                padding: 14px;
+                border-radius: 17px;
+            }
+
+            .sidebar-intro,
+            .sidebar-section-title,
+            .agent-list,
+            .sidebar details,
+            .sidebar-note {
+                display: none;
+            }
+
+            .sidebar-brand {
+                margin: 0;
+            }
+
+            #clear-chat {
+                display: block;
+                width: auto !important;
+                margin: 10px 0 0 !important;
+                padding: 7px 10px;
+            }
+
+            .chat-container {
+                height: calc(100dvh - 150px);
+                min-height: 450px;
+                border-radius: 17px;
+            }
+
+            .chat-header {
+                padding: 13px 15px 11px;
+            }
+
+            .header-context {
+                font-size: 8px;
+            }
+
+            .assistant-status {
+                padding: 6px 8px;
+                font-size: 9px;
+            }
+
+            .chat-heading {
+                font-size: 14px;
+            }
+
+            .medical-disclaimer {
+                font-size: 10px;
+            }
+
+            .chat-body {
+                padding: 14px 12px;
+            }
+
+            .welcome-panel {
+                padding: 20px 17px;
+                border-radius: 17px;
+            }
+
+            .welcome-lead {
+                align-items: flex-start;
+                gap: 4px;
+            }
+
+            .welcome-art {
+                width: 74px;
+                height: 52px;
+                margin-top: 8px;
+            }
+
+            .welcome-overline {
+                max-width: 220px;
+                font-size: 8px;
+                line-height: 1.5;
+            }
+
+            .welcome-panel > p {
+                font-size: 12px;
+            }
+
+            .prompt-list {
+                grid-template-columns: 1fr;
+            }
+
+            .prompt-chip {
+                width: 100%;
+                padding: 8px 10px;
+            }
+
+            .message {
+                max-width: 94%;
+                padding: 11px 13px;
+                font-size: 13px;
+            }
+
+            .chat-footer {
+                padding: 9px 10px 7px;
+            }
+
+            #chat-form {
+                gap: 5px;
+                padding: 6px;
+                border-radius: 15px;
+            }
+
+            .file-upload-btn,
+            #voice-record-btn {
+                width: 36px;
+                height: 38px;
+            }
+
+            .file-upload-input {
+                width: 36px;
+                height: 38px;
+            }
+
+            .risk-upload-btn {
+                width: 52px;
+                height: 38px;
+                flex-direction: column;
+                gap: 0;
+                padding: 2px;
+                font-size: 8px;
+            }
+
+            .risk-upload-container .file-upload-input {
+                width: 52px;
+                height: 38px;
+            }
+
+            #chat-form [type="submit"] {
+                width: 72px !important;
+                height: 39px !important;
+                flex-basis: 72px;
+                border-radius: 12px !important;
+            }
+
+            #message-input {
+                min-height: 38px;
+                padding: 9px 5px;
+                font-size: 12px;
+            }
+
+            .composer-hint {
+                font-size: 9px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                scroll-behavior: auto !important;
+                transition-duration: .01ms !important;
+                animation-duration: .01ms !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid py-4">
+        <div class="row">
+            <div class="col-md-3 mb-3">
+                <div class="sidebar">
+                    <div class="sidebar-brand">
+                        <div class="brand-mark"><i class="fas fa-heart-pulse" aria-hidden="true"></i></div>
+                        <div>
+                            <h5>MediAssist AI</h5>
+                            <small>Health information, made clearer</small>
+                        </div>
+                    </div>
+                    <p class="sidebar-intro">A thoughtful starting point for understanding health information and preparing better questions.</p>
+
+                    <div class="sidebar-section-title">Ways I can help</div>
+                    <div class="agent-list">
+                        <div class="agent-item"><i class="fas fa-comment-medical" aria-hidden="true"></i><span>Health questions</span></div>
+                        <div class="agent-item"><i class="fas fa-book-medical" aria-hidden="true"></i><span>Medical document search</span></div>
+                        <div class="agent-item"><i class="fas fa-globe" aria-hidden="true"></i><span>Web research</span></div>
+                        <div class="agent-item"><i class="fas fa-chart-line" aria-hidden="true"></i><span>Risk screening from values</span></div>
+                        <div class="agent-item"><i class="fas fa-image" aria-hidden="true"></i><span>Image analysis</span></div>
+                        <div class="agent-item"><i class="fas fa-microphone" aria-hidden="true"></i><span>Voice input and playback</span></div>
+                        <div class="agent-item"><i class="fas fa-brain" aria-hidden="true"></i><span>Brain MRI analysis</span><span class="coming-soon">IN DEVELOPMENT</span></div>
+                    </div>
+
+                    <details>
+                        <summary><i class="fas fa-circle-info me-2" aria-hidden="true"></i>How it works</summary>
+                        <ul>
+                            <li>Specialized agents handle different request types.</li>
+                            <li>Document answers can use retrieved medical references.</li>
+                            <li>Risk screening uses saved models and may ask for missing values.</li>
+                            <li>Some image results require human review.</li>
+                        </ul>
+                    </details>
+
+                    <p class="sidebar-note">Please avoid sharing your name, address, or other identifying details.</p>
+                    <button id="clear-chat" class="btn btn-outline-secondary w-100 mt-3">
+                        <i class="fas fa-rotate-left me-2" aria-hidden="true"></i> New conversation
+                    </button>
+                </div>
+            </div>
+
+            <div class="col-md-9">
+                <div class="chat-container">
+                    <div class="chat-header">
+                        <div class="chat-header-top">
+                            <span class="header-context">HEALTH INFORMATION</span>
+                            <span class="assistant-status">AI ASSISTED · EDUCATIONAL</span>
+                        </div>
+                        <div class="chat-heading">A clearer place to ask.</div>
+                        <div class="chat-subheading">Start with a question, share a reading, or attach a medical image.</div>
+                        <div class="medical-disclaimer" role="note"><i class="fas fa-shield-heart me-1" aria-hidden="true"></i> For education only — not a diagnosis or a substitute for professional medical care.</div>
+                    </div>
+
+                    <div id="chat-body" class="chat-body">
+                        <div class="welcome-panel">
+                            <div class="welcome-lead">
+                                <div>
+                                    <div class="welcome-overline">Good health conversations start with a question</div>
+                                    <h1>Let's make sense of it <span class="heading-accent">together.</span></h1>
+                                </div>
+                                <svg class="welcome-art" viewBox="0 0 140 90" aria-hidden="true">
+                                    <path d="M5 48h28l9-15 13 32 13-43 13 57 13-29 10 10h31"></path>
+                                    <path d="M108 19c-4-8-16-6-16 3 0 7 9 14 16 19 7-5 16-12 16-19 0-9-12-11-16-3z"></path>
+                                    <circle cx="23" cy="27" r="4"></circle>
+                                    <circle cx="124" cy="67" r="5"></circle>
+                                </svg>
+                            </div>
+                            <p>Tell me what is on your mind. I can explain health topics in plain language, find relevant information, or help you think of questions for a clinician.</p>
+                            <div class="prompt-label">A few places to begin</div>
+                            <div class="prompt-list">
+                                <button type="button" class="prompt-chip" data-prompt="What questions should I ask my doctor about high blood pressure?">
+                                    <span class="prompt-icon"><i class="fas fa-user-doctor" aria-hidden="true"></i></span>
+                                    <span><span class="prompt-title">Preparing for an appointment</span><span class="prompt-detail">Questions about blood pressure</span></span>
+                                    <i class="fas fa-arrow-right prompt-arrow" aria-hidden="true"></i>
+                                </button>
+                                <button type="button" class="prompt-chip" data-prompt="Can you explain these lab values in simple language? I will share the values and units.">
+                                    <span class="prompt-icon"><i class="fas fa-file-medical" aria-hidden="true"></i></span>
+                                    <span><span class="prompt-title">Understanding a lab result</span><span class="prompt-detail">Share the value and its unit</span></span>
+                                    <i class="fas fa-arrow-right prompt-arrow" aria-hidden="true"></i>
+                                </button>
+                                <button type="button" class="prompt-chip" data-prompt="What are some general ways to support heart health?">
+                                    <span class="prompt-icon"><i class="fas fa-heart" aria-hidden="true"></i></span>
+                                    <span><span class="prompt-title">Everyday heart health</span><span class="prompt-detail">Explore general prevention</span></span>
+                                    <i class="fas fa-arrow-right prompt-arrow" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <template id="welcome-template">
+                        <div class="welcome-panel">
+                            <div class="welcome-lead">
+                                <div>
+                                    <div class="welcome-overline">Good health conversations start with a question</div>
+                                    <h1>Let's make sense of it <span class="heading-accent">together.</span></h1>
+                                </div>
+                                <svg class="welcome-art" viewBox="0 0 140 90" aria-hidden="true">
+                                    <path d="M5 48h28l9-15 13 32 13-43 13 57 13-29 10 10h31"></path>
+                                    <path d="M108 19c-4-8-16-6-16 3 0 7 9 14 16 19 7-5 16-12 16-19 0-9-12-11-16-3z"></path>
+                                    <circle cx="23" cy="27" r="4"></circle>
+                                    <circle cx="124" cy="67" r="5"></circle>
+                                </svg>
+                            </div>
+                            <p>Tell me what is on your mind. I can explain health topics in plain language, find relevant information, or help you think of questions for a clinician.</p>
+                            <div class="prompt-label">A few places to begin</div>
+                            <div class="prompt-list">
+                                <button type="button" class="prompt-chip" data-prompt="What questions should I ask my doctor about high blood pressure?">
+                                    <span class="prompt-icon"><i class="fas fa-user-doctor" aria-hidden="true"></i></span>
+                                    <span><span class="prompt-title">Preparing for an appointment</span><span class="prompt-detail">Questions about blood pressure</span></span>
+                                    <i class="fas fa-arrow-right prompt-arrow" aria-hidden="true"></i>
+                                </button>
+                                <button type="button" class="prompt-chip" data-prompt="Can you explain these lab values in simple language? I will share the values and units.">
+                                    <span class="prompt-icon"><i class="fas fa-file-medical" aria-hidden="true"></i></span>
+                                    <span><span class="prompt-title">Understanding a lab result</span><span class="prompt-detail">Share the value and its unit</span></span>
+                                    <i class="fas fa-arrow-right prompt-arrow" aria-hidden="true"></i>
+                                </button>
+                                <button type="button" class="prompt-chip" data-prompt="What are some general ways to support heart health?">
+                                    <span class="prompt-icon"><i class="fas fa-heart" aria-hidden="true"></i></span>
+                                    <span><span class="prompt-title">Everyday heart health</span><span class="prompt-detail">Explore general prevention</span></span>
+                                    <i class="fas fa-arrow-right prompt-arrow" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </template>
+
+                    <div class="chat-footer">
+                        <form id="chat-form" class="d-flex align-items-end">
+                            <div class="file-upload-container me-2">
+                                <button type="button" class="file-upload-btn btn" aria-label="Attach a medical image" title="Attach a medical image">
+                                    <i class="fas fa-paperclip" aria-hidden="true"></i>
+                                </button>
+                                <input type="file" class="file-upload-input" id="image-upload" accept="image/*">
+                            </div>
+                            <div class="file-upload-container risk-upload-container me-2" id="risk-upload-container">
+                                <button type="button" class="risk-upload-btn btn" id="choose-risk-file" aria-label="Read a lab report" title="Extract values from a lab report">
+                                    <i class="fas fa-file-medical" aria-hidden="true"></i><span>Report</span>
+                                </button>
+                                <input type="file" class="file-upload-input" id="risk-file-upload" accept=".pdf,.png,.jpg,.jpeg,.webp">
+                            </div>
+
+                            <div class="flex-grow-1">
+                                <div class="risk-file-preview mb-2" id="risk-file-preview" aria-live="polite">
+                                    <i class="fas fa-file-medical" aria-hidden="true"></i>
+                                    <span id="risk-file-name"></span>
+                                    <button type="button" class="btn btn-sm btn-link p-0" id="remove-risk-file" aria-label="Remove lab report">
+                                        <i class="fas fa-times" aria-hidden="true"></i>
+                                    </button>
+                                </div>
+                                <div class="preview-container" id="preview-container">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <img id="preview-image" class="preview-image me-2" src="" alt="Preview of selected medical image">
+                                        <button type="button" class="btn btn-sm btn-outline-danger" id="remove-image" aria-label="Remove image">
+                                            <i class="fas fa-times" aria-hidden="true"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <textarea id="message-input" class="form-control message-input" rows="1" aria-label="Your message" placeholder="Write a message..."></textarea>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary ms-2" aria-label="Send message" title="Send message" style="width: 40px; height: 40px;">
+                                <i class="fas fa-arrow-up" aria-hidden="true"></i><span class="ms-2">Send</span>
+                            </button>
+                        </form>
+                        <small class="composer-hint">Image analysis: paperclip · Lab values: Report · Enter sends, Shift + Enter adds a line</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/4.0.2/marked.min.js"></script>
+    <script>
+
+        // let mediaRecorder;
+        // let audioChunks = [];
+        // let isRecording = false;
+        // let audioContext;
+        // let currentAudio = null;  // Store a single audio instance
+        // // let elevenlabsApiKey = 'sk_4c9d3dfca9e183c7e8a7c0b9c6f7483e074ded17251e5fe7'; // Replace with your actual API key
+        // let selectedVoiceId = '21m00Tcm4TlvDq8ikWAM'; // Default voice ID (Rachel)
+
+        // document.addEventListener('DOMContentLoaded', function() {
+        //     const chatBody = document.getElementById('chat-body');
+        //     const chatForm = document.getElementById('chat-form');
+        //     const messageInput = document.getElementById('message-input');
+        //     const imageUpload = document.getElementById('image-upload');
+        //     const previewContainer = document.getElementById('preview-container');
+        //     const previewImage = document.getElementById('preview-image');
+        //     const removeImageBtn = document.getElementById('remove-image');
+        //     const clearChatBtn = document.getElementById('clear-chat');
+
+        //     // Add voice recording button to the UI
+        //     const fileUploadContainer = document.querySelector('.file-upload-container');
+        //     // const voiceButtonHTML = `
+        //     //     <button type="button" class="btn btn-warning rounded-circle ms-2" id="voice-record-btn" style="width: 40px; height: 40px;">
+        //     //         <i class="fas fa-microphone"></i>
+        //     //     </button>
+        //     // `;
+        //     const voiceButtonHTML = `
+        //         <button type="button" class="btn btn-warning rounded-circle ms-2 me-2" id="voice-record-btn" style="width: 40px; height: 40px;">
+        //             <i class="fas fa-microphone"></i>
+        //         </button>
+        //     `;
+        //     fileUploadContainer.insertAdjacentHTML('afterend', voiceButtonHTML);
+
+        //     const voiceRecordBtn = document.getElementById('voice-record-btn');
+
+        //     // Voice recording functionality
+        //     voiceRecordBtn.addEventListener('click', toggleRecording);
+
+        //     // Initialize audio context
+        //     try {
+        //         window.AudioContext = window.AudioContext || window.webkitAudioContext;
+        //         audioContext = new AudioContext();
+        //     } catch (e) {
+        //         console.error('Web Audio API is not supported in this browser');
+        //     }
+
+        //     // We no longer need to store conversation history in frontend
+        //     // Only maintain display messages
+        //     let displayMessages = [];
+
+        //     // Auto-resize textarea
+        //     messageInput.addEventListener('input', function() {
+        //         this.style.height = 'auto';
+        //         this.style.height = (this.scrollHeight) + 'px';
+        //     });
+
+        //     // Handle image upload
+        //     imageUpload.addEventListener('change', function(e) {
+        //         if (e.target.files.length > 0) {
+        //             const file = e.target.files[0];
+        //             const reader = new FileReader();
+
+        //             reader.onload = function(e) {
+        //                 previewImage.src = e.target.result;
+        //                 previewContainer.style.display = 'block';
+        //             };
+
+        //             reader.readAsDataURL(file);
+        //         }
+        //     });
+
+        //     // Remove image preview
+        //     removeImageBtn.addEventListener('click', function() {
+        //         imageUpload.value = '';
+        //         previewContainer.style.display = 'none';
+        //         previewImage.src = '';
+        //     });
+
+        //     // Clear chat (only visual)
+        //     clearChatBtn.addEventListener('click', function() {
+        //         displayMessages = [];
+        //         chatBody.innerHTML = `
+        //             <div class="message assistant-message">
+        //                 <div class="agent-tag">System</div>
+        //                 <p>Hello! I'm your medical assistant. You can ask me health-related questions or upload medical images for analysis.</p>
+        //             </div>
+        //         `;
+        //     });
+
+        //     // Handle form submission
+        //     chatForm.addEventListener('submit', async function(e) {
+        //         e.preventDefault();
+
+        //         // Get message from input or transcribed text
+        //         const message = messageInput.value.trim();
+        //         if (!message && !imageUpload.files.length) return;
+
+        //         // Store image data if available
+        //         let imageDataUrl = null;
+        //         if (imageUpload.files.length > 0) {
+        //             imageDataUrl = previewImage.src;
+        //         }
+
+        //         // Add user message to chat
+        //         const userMessageElement = document.createElement('div');
+        //         userMessageElement.className = 'message user-message';
+
+        //         // Create message content with image if available
+        //         let messageContent = `<p>${message}</p>`;
+        //         if (imageDataUrl) {
+        //             messageContent += `
+        //                 <div class="mt-2">
+        //                     <img src="${imageDataUrl}" alt="Uploaded image" class="img-fluid rounded" style="max-height: 200px;">
+        //                 </div>
+        //             `;
+        //         }
+
+        //         userMessageElement.innerHTML = messageContent;
+        //         chatBody.appendChild(userMessageElement);
+
+        //         // Add thinking indicator
+        //         const thinkingElement = document.createElement('div');
+        //         thinkingElement.className = 'message assistant-message thinking';
+        //         thinkingElement.innerHTML = `
+        //             <div class="dot"></div>
+        //             <div class="dot"></div>
+        //             <div class="dot"></div>
+        //         `;
+        //         chatBody.appendChild(thinkingElement);
+
+        //         // Scroll to bottom
+        //         chatBody.scrollTop = chatBody.scrollHeight;
+
+        //         // Clear input
+        //         messageInput.value = '';
+        //         messageInput.style.height = 'auto';
+
+        //         // Create form data
+        //         const formData = new FormData();
+        //         formData.append('message', message);
+
+        //         // Add image if available
+        //         if (imageUpload.files.length > 0) {
+        //             formData.append('file', imageUpload.files[0]);
+        //         }
+
+        //         try {
+        //             // Send to backend
+        //             const response = await fetch('/send_message', {
+        //                 method: 'POST',
+        //                 body: formData,
+        //                 credentials: 'include' // Important for cookie handling
+        //             });
+
+        //             const data = await response.json();
+
+        //             // Remove thinking indicator
+        //             chatBody.removeChild(thinkingElement);
+
+        //             // Add response to chat
+        //             const assistantMessageElement = document.createElement('div');
+        //             assistantMessageElement.className = 'message assistant-message';
+
+        //             // Get clean text for TTS (without markdown)
+        //             const cleanText = removeMarkdown(data.response);
+
+        //             // Build HTML content for the response with audio controls
+        //             let assistantHtml = `
+        //                 <div class="agent-tag">${data.agent}</div>
+        //                 <div>${marked.parse(data.response)}</div>
+        //                 <div class="audio-controls mt-2">
+        //                     <button class="btn btn-sm btn-outline-primary play-tts-btn">
+        //                         <i class="fas fa-play"></i> Play Voice Response
+        //                     </button>
+        //                 </div>
+        //             `;
+
+        //             // After building the existing assistantHtml, add this:
+        //             if (data.agent.includes("HUMAN_VALIDATION")) {
+        //                 assistantHtml += `
+        //                     <div class="mt-3 p-3 border rounded bg-light">
+        //                         <p><strong>⚠️ Human Validation Required:</strong> Do you agree with this result?</p>
+        //                         <button class="btn btn-success btn-sm validate-btn" data-validation="yes">✔ Yes</button>
+        //                         <button class="btn btn-danger btn-sm validate-btn" data-validation="no">✖ No</button>
+        //                         <textarea class="form-control mt-2 validation-comments" rows="2" placeholder="Add comments (optional)"></textarea>
+        //                     </div>
+        //                 `;
+        //             }
+
+        //             // Add result image if it exists
+        //             if (data.result_image) {
+        //                 // If the skin lesion segmentation agent was used and both the user uploaded
+        //                 // an image and we have a result image, display them side by side
+        //                 if (data.agent === "SKIN_LESION_AGENT, HUMAN_VALIDATION" && imageDataUrl) {
+        //                     assistantHtml += `
+        //                         <div class="image-side-by-side">
+        //                             <div class="image-container">
+        //                                 <img src="${imageDataUrl}" alt="Original image" class="img-fluid rounded">
+        //                                 <div class="image-caption">Original Image</div>
+        //                             </div>
+        //                             <div class="image-container">
+        //                                 <img src="${data.result_image}" alt="Segmented image" class="img-fluid rounded">
+        //                                 <div class="image-caption">Segmentation Result</div>
+        //                             </div>
+        //                         </div>
+        //                     `;
+        //                 } else {
+        //                     // Otherwise just show the result image
+        //                     assistantHtml += `
+        //                         <div class="mt-3">
+        //                             <img src="${data.result_image}" alt="Result image" class="result-image">
+        //                         </div>
+        //                     `;
+        //                 }
+        //             }
+
+        //             assistantMessageElement.innerHTML = assistantHtml;
+        //             chatBody.appendChild(assistantMessageElement);
+
+        //             // Attach validation button events if human validation is required
+        //             if (data.agent.includes("HUMAN_VALIDATION")) {
+        //                 document.querySelectorAll('.validate-btn').forEach(button => {
+        //                     button.addEventListener('click', async function () {
+        //                         const validation = this.getAttribute('data-validation');
+        //                         // Use the closest container to get the textarea value
+        //                         const comments = this.closest('.p-3').querySelector('.validation-comments').value;
+        //                         await sendValidation(validation, comments);
+        //                     });
+        //                 });
+        //             }
+
+
+        //             // Get the play button and add click event to speak text
+        //             const playButton = assistantMessageElement.querySelector('.play-tts-btn');
+
+        //             playButton.addEventListener('click', async function () {
+        //                 // Get a reasonable amount of text to convert to speech (limit to 1000 chars to keep requests smaller)
+        //                 const textForSpeech = cleanText.length > 1000 ? cleanText.substring(0, 1000) + "..." : cleanText;
+
+        //                 // Disable the button while generating speech
+        //                 this.disabled = true;
+        //                 this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating...';
+
+        //                 try {
+        //                     // Get the new audio URL
+        //                     const audioUrl = await generateSpeech(textForSpeech);
+
+        //                     // Stop and clean up previous audio if playing
+        //                     if (currentAudio) {
+        //                         currentAudio.pause();
+        //                         currentAudio.currentTime = 0;
+        //                         URL.revokeObjectURL(currentAudio.src);  // Free up memory
+        //                         currentAudio = null;  // Clear the reference
+        //                     }
+
+        //                     // Create a new audio element for the new speech
+        //                     currentAudio = new Audio(audioUrl);
+
+        //                     // Set event listeners for button updates
+        //                     currentAudio.onplay = () => {
+        //                         this.innerHTML = '<i class="fas fa-pause"></i> Pause';
+        //                         this.classList.remove('btn-outline-primary');
+        //                         this.classList.add('btn-primary');
+        //                         this.disabled = false;
+        //                     };
+
+        //                     currentAudio.onpause = () => {
+        //                         this.innerHTML = '<i class="fas fa-play"></i> Play';
+        //                         this.classList.remove('btn-primary');
+        //                         this.classList.add('btn-outline-primary');
+        //                     };
+
+        //                     currentAudio.onended = () => {
+        //                         this.innerHTML = '<i class="fas fa-play"></i> Play Again';
+        //                         this.classList.remove('btn-primary');
+        //                         this.classList.add('btn-outline-primary');
+        //                         URL.revokeObjectURL(audioUrl);  // Free memory after playback
+        //                         currentAudio = null;  // Ensure reference is cleared
+        //                     };
+
+        //                     // Toggle play/pause on button click
+        //                     this.onclick = () => {
+        //                         if (currentAudio && currentAudio.paused) {
+        //                             currentAudio.play();
+        //                         } else {
+        //                             currentAudio.pause();
+        //                         }
+        //                     };
+
+        //                     // Play the generated speech
+        //                     currentAudio.play();
+        //                 } catch (error) {
+        //                     console.error("TTS Error:", error);
+        //                     this.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Voice failed';
+        //                     this.disabled = false;
+        //                 }
+        //             });
+
+
+        //             // Auto-play the voice response if needed
+        //             // Uncomment the next line to automatically play the voice response
+        //             // playButton.click();
+
+        //             // Store messages for display purposes only
+        //             displayMessages.push({
+        //                 role: "user",
+        //                 content: message,
+        //                 image: imageDataUrl
+        //             });
+
+        //             displayMessages.push({
+        //                 role: "assistant",
+        //                 content: data.response,
+        //                 agent: data.agent,
+        //                 resultImage: data.result_image
+        //             });
+
+        //             // Clear file upload preview
+        //             imageUpload.value = '';
+        //             previewContainer.style.display = 'none';
+
+        //         } catch (error) {
+        //             console.error("Error:", error);
+        //             // Remove thinking indicator
+        //             chatBody.removeChild(thinkingElement);
+
+        //             // Add error message
+        //             const errorElement = document.createElement('div');
+        //             errorElement.className = 'message assistant-message';
+        //             errorElement.innerHTML = `
+        //                 <div class="agent-tag">System</div>
+        //                 <p class="text-danger">Sorry, there was an error processing your request. Please try again.</p>
+        //             `;
+        //             chatBody.appendChild(errorElement);
+        //         }
+
+        //         // Scroll to bottom again
+        //         chatBody.scrollTop = chatBody.scrollHeight;
+        //     });
+
+        //     // Allow sending message with Enter key
+        //     messageInput.addEventListener('keydown', function(e) {
+        //         if (e.key === 'Enter' && !e.shiftKey) {
+        //             e.preventDefault();
+        //             chatForm.dispatchEvent(new Event('submit'));
+        //         }
+        //     });
+        // });
+
+        // // Speech Recorder button function
+        // function toggleRecording() {
+        //     const voiceButton = document.getElementById('voice-record-btn');
+
+        //     if (!isRecording) {
+        //         // Start recording
+        //         navigator.mediaDevices.getUserMedia({ audio: true })
+        //             .then(stream => {
+        //                 // mediaRecorder = new MediaRecorder(stream);
+        //                 mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+        //                 audioChunks = [];
+
+        //                 mediaRecorder.addEventListener('dataavailable', event => {
+        //                     audioChunks.push(event.data);
+        //                 });
+
+        //                 mediaRecorder.addEventListener('stop', () => {
+        //                     // const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+        //                     const audioBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType });
+        //                     transcribeSpeech(audioBlob);
+
+        //                     // Reset UI
+        //                     voiceButton.innerHTML = '<i class="fas fa-microphone"></i>';
+        //                     voiceButton.classList.remove('btn-danger');
+        //                     voiceButton.classList.add('btn-warning');
+        //                 });
+
+        //                 // Start recording
+        //                 mediaRecorder.start();
+        //                 isRecording = true;
+
+        //                 // Update UI
+        //                 voiceButton.innerHTML = '<i class="fas fa-stop"></i>';
+        //                 voiceButton.classList.remove('btn-warning');
+        //                 voiceButton.classList.add('btn-danger');
+        //             })
+        //             .catch(error => {
+        //                 console.error('Error accessing microphone:', error);
+        //                 alert('Could not access microphone. Please check your browser permissions.');
+        //             });
+        //     } else {
+        //         // Stop recording
+        //         mediaRecorder.stop();
+        //         isRecording = false;
+
+        //         // Update UI to show processing
+        //         voiceButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+        //         voiceButton.disabled = true;
+
+        //         // Each track needs to be stopped to turn off the microphone
+        //         mediaRecorder.stream.getTracks().forEach(track => track.stop());
+        //     }
+        // }
+
+        // function transcribeSpeech(audioBlob) {
+        //     const voiceButton = document.getElementById('voice-record-btn');
+        //     const messageInput = document.getElementById('message-input');
+
+        //     // Create a temporary element to display processing status
+        //     const statusElement = document.createElement('div');
+        //     statusElement.className = 'alert alert-info mt-2';
+        //     statusElement.innerHTML = 'Processing voice input...';
+        //     document.querySelector('.chat-footer').prepend(statusElement);
+
+        //     // Always use server-side transcription for recorded audio
+        //     const formData = new FormData();
+        //     formData.append('audio', audioBlob);
+
+        //     fetch('/transcribe', {
+        //         method: 'POST',
+        //         body: formData
+        //     })
+        //     .then(response => response.json())
+        //     .then(data => {
+        //         if (data.transcript) {
+        //             messageInput.value = data.transcript;
+        //             messageInput.focus();
+        //         } else {
+        //             throw new Error('Transcription failed');
+        //         }
+        //     })
+        //     .catch(error => {
+        //         console.error('Transcription error:', error);
+        //         statusElement.className = 'alert alert-danger mt-2';
+        //         statusElement.innerHTML = 'Failed to transcribe speech. Please try again or type your message.';
+        //     })
+        //     .finally(() => {
+        //         // Clean up
+        //         setTimeout(() => {
+        //             statusElement.remove();
+        //             voiceButton.disabled = false;
+        //             voiceButton.innerHTML = '<i class="fas fa-microphone"></i>';
+        //         }, 3000);
+        //     });
+        // }
+
+        // // Function to generate speech using ElevenLabs API
+        // // Function to generate speech using the secure backend
+        // async function generateSpeech(text) {
+        //     try {
+        //         const response = await fetch('/generate-speech', {
+        //             method: 'POST',
+        //             headers: {
+        //                 'Content-Type': 'application/json'
+        //             },
+        //             body: JSON.stringify({
+        //                 text: text,
+        //                 voice_id: selectedVoiceId  // Replace with the correct voice ID
+        //             })
+        //         });
+
+        //         if (!response.ok) {
+        //             throw new Error(`HTTP error! status: ${response.status}`);
+        //         }
+
+        //         // Convert response to a playable audio blob
+        //         const audioBlob = await response.blob();
+        //         return URL.createObjectURL(audioBlob);
+        //     } catch (error) {
+        //         console.error("Error generating speech:", error);
+        //         throw error;
+        //     }
+        // }
+
+        // // Function to send human validated response
+        // async function sendValidation(validation, comments) {
+        //     try {
+        //         // Create and display a waiting element
+        //         const waitingEl = document.createElement('div');
+        //         waitingEl.className = 'alert alert-info mt-2';
+        //         waitingEl.innerHTML = '⏳ Processing validation...';
+        //         document.getElementById("chat-body").appendChild(waitingEl);
+
+        //         const formData = new FormData();
+        //         formData.append("validation_result", validation);
+        //         formData.append("comments", comments);
+
+        //         const response = await fetch("/send_validation", {
+        //             method: "POST",
+        //             body: formData,
+        //             credentials: 'include'
+        //         });
+
+        //         const result = await response.json();
+
+        //         // Remove waiting indicator
+        //         waitingEl.remove();
+
+        //         // Build validated message HTML with audio controls added
+        //         const validationMsg = document.createElement("div");
+        //         validationMsg.className = "message assistant-message";
+        //         validationMsg.innerHTML = `
+        //             <div class="agent-tag">HUMAN_VALIDATED</div>
+        //             <div>${marked.parse(result.message)}</div>
+        //             <div>${marked.parse(result.response)}</div>
+        //             <div class="audio-controls mt-2">
+        //                 <button class="btn btn-sm btn-outline-primary play-tts-btn">
+        //                     <i class="fas fa-play"></i> Play Voice Response
+        //                 </button>
+        //             </div>
+        //         `;
+        //         document.getElementById("chat-body").appendChild(validationMsg);
+
+        //         // Get clean text for TTS (without markdown)
+        //         const cleanText = removeMarkdown(result.response);
+
+        //         // Attach event listener for TTS for validation message
+        //         const playButton = validationMsg.querySelector('.play-tts-btn');
+        //         if (playButton) {
+        //             playButton.addEventListener('click', async function () {
+
+        //                 // Get a reasonable amount of text to convert to speech (limit to 1000 chars to keep requests smaller)
+        //                 const textForSpeech = cleanText.length > 1000 ? cleanText.substring(0, 1000) + "..." : cleanText;
+
+        //                 // Disable the button while generating speech
+        //                 this.disabled = true;
+        //                 this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating...';
+
+
+        //                 try {
+        //                     // Get the new audio URL
+        //                     const audioUrl = await generateSpeech(textForSpeech);
+
+        //                     // Stop and clean up previous audio if playing
+        //                     if (currentAudio) {
+        //                         currentAudio.pause();
+        //                         currentAudio.currentTime = 0;
+        //                         URL.revokeObjectURL(currentAudio.src);  // Free up memory
+        //                         currentAudio = null;  // Clear the reference
+        //                     }
+
+        //                     // Create a new audio element for the new speech
+        //                     currentAudio = new Audio(audioUrl);
+
+        //                     // Set event listeners for button updates
+        //                     currentAudio.onplay = () => {
+        //                         this.innerHTML = '<i class="fas fa-pause"></i> Pause';
+        //                         this.classList.remove('btn-outline-primary');
+        //                         this.classList.add('btn-primary');
+        //                         this.disabled = false;
+        //                     };
+
+        //                     currentAudio.onpause = () => {
+        //                         this.innerHTML = '<i class="fas fa-play"></i> Play';
+        //                         this.classList.remove('btn-primary');
+        //                         this.classList.add('btn-outline-primary');
+        //                     };
+
+        //                     currentAudio.onended = () => {
+        //                         this.innerHTML = '<i class="fas fa-play"></i> Play Again';
+        //                         this.classList.remove('btn-primary');
+        //                         this.classList.add('btn-outline-primary');
+        //                         URL.revokeObjectURL(audioUrl);  // Free memory after playback
+        //                         currentAudio = null;  // Ensure reference is cleared
+        //                     };
+
+        //                     // Toggle play/pause on button click
+        //                     this.onclick = () => {
+        //                         if (currentAudio && currentAudio.paused) {
+        //                             currentAudio.play();
+        //                         } else {
+        //                             currentAudio.pause();
+        //                         }
+        //                     };
+
+        //                     // Play the generated speech
+        //                     currentAudio.play();
+        //                 } catch (error) {
+        //                     console.error("TTS Error:", error);
+        //                     this.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Voice failed';
+        //                     this.disabled = false;
+        //                 }
+
+        //             });
+        //         }
+        //     } catch (error) {
+        //         console.error("Validation submission failed:", error);
+        //     }
+        // }
+
+        // // Helper function to remove markdown for clean TTS
+        // function removeMarkdown(text) {
+        //     if (!text) return '';
+
+        //     // Remove code blocks
+        //     text = text.replace(/```[\s\S]*?```/g, 'Code block omitted for speech.');
+
+        //     // Remove inline code
+        //     text = text.replace(/`([^`]+)`/g, '$1');
+
+        //     // Remove headers
+        //     text = text.replace(/#{1,6}\s+/g, '');
+
+        //     // Remove bold/italic markers
+        //     text = text.replace(/(\*\*|__)(.*?)\1/g, '$2');
+        //     text = text.replace(/(\*|_)(.*?)\1/g, '$2');
+
+        //     // Remove list markers
+        //     text = text.replace(/^\s*[\*\-+]\s+/gm, '');
+        //     text = text.replace(/^\s*\d+\.\s+/gm, '');
+
+        //     // Remove links, keep text
+        //     text = text.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+
+        //     // Remove images
+        //     text = text.replace(/!\[([^\]]+)\]\([^)]+\)/g, 'Image: $1');
+
+        //     // Remove blockquotes
+        //     text = text.replace(/^\>\s+/gm, '');
+
+        //     // Handle line breaks sensibly for speech
+        //     text = text.replace(/\n{2,}/g, '. ');
+        //     text = text.replace(/\n/g, ' ');
+
+        //     return text;
+        // }
+        let mediaRecorder;
+        let audioChunks = [];
+        let isRecording = false;
+        let audioContext;
+        let currentAudio = null;  // Store a single audio instance
+        let selectedVoiceId = '21m00Tcm4TlvDq8ikWAM'; // Default voice ID (Rachel)
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const chatBody = document.getElementById('chat-body');
+            const chatForm = document.getElementById('chat-form');
+            const messageInput = document.getElementById('message-input');
+            const imageUpload = document.getElementById('image-upload');
+            const riskFileUpload = document.getElementById('risk-file-upload');
+            const chooseRiskFileButton = document.getElementById('choose-risk-file');
+            const riskFilePreview = document.getElementById('risk-file-preview');
+            const riskFileName = document.getElementById('risk-file-name');
+            const removeRiskFileButton = document.getElementById('remove-risk-file');
+            const previewContainer = document.getElementById('preview-container');
+            const previewImage = document.getElementById('preview-image');
+            const removeImageBtn = document.getElementById('remove-image');
+            const clearChatBtn = document.getElementById('clear-chat');
+
+            chatBody.addEventListener('click', function(event) {
+                const promptButton = event.target.closest('.prompt-chip');
+                if (!promptButton) return;
+
+                messageInput.value = promptButton.dataset.prompt;
+                messageInput.focus();
+                messageInput.dispatchEvent(new Event('input', { bubbles: true }));
+            });
+
+            // Add voice recording button to the UI
+            const fileUploadContainer = document.getElementById('risk-upload-container');
+            const voiceButtonHTML = `
+                <button type="button" class="btn btn-warning rounded-circle ms-2 me-2" id="voice-record-btn" style="width: 40px; height: 40px;">
+                    <i class="fas fa-microphone"></i>
+                </button>
+            `;
+            fileUploadContainer.insertAdjacentHTML('afterend', voiceButtonHTML);
+
+            const voiceRecordBtn = document.getElementById('voice-record-btn');
+
+            // Voice recording functionality
+            voiceRecordBtn.addEventListener('click', toggleRecording);
+
+            // Initialize audio context
+            try {
+                window.AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioContext = new AudioContext();
+            } catch (e) {
+                console.error('Web Audio API is not supported in this browser');
+            }
+
+            // We only maintain display messages
+            let displayMessages = [];
+
+            // Auto-resize textarea
+            messageInput.addEventListener('input', function() {
+                this.style.height = 'auto';
+                this.style.height = (this.scrollHeight) + 'px';
+            });
+
+            // Handle image upload
+            imageUpload.addEventListener('change', function(e) {
+                if (e.target.files.length > 0) {
+                    riskFileUpload.value = '';
+                    riskFilePreview.style.display = 'none';
+                    riskFileName.textContent = '';
+                    const file = e.target.files[0];
+                    const reader = new FileReader();
+
+                    reader.onload = function(e) {
+                        previewImage.src = e.target.result;
+                        previewContainer.style.display = 'block';
+                    };
+
+                    reader.readAsDataURL(file);
+                }
+            });
+
+            chooseRiskFileButton.addEventListener('click', function() {
+                riskFileUpload.click();
+            });
+
+            riskFileUpload.addEventListener('change', function() {
+                const file = riskFileUpload.files[0];
+                if (!file) return;
+
+                imageUpload.value = '';
+                previewContainer.style.display = 'none';
+                previewImage.src = '';
+                riskFileName.textContent = file.name;
+                riskFilePreview.style.display = 'flex';
+            });
+
+            // Remove image preview
+            removeImageBtn.addEventListener('click', function() {
+                imageUpload.value = '';
+                previewContainer.style.display = 'none';
+                previewImage.src = '';
+            });
+
+            removeRiskFileButton.addEventListener('click', function() {
+                riskFileUpload.value = '';
+                riskFilePreview.style.display = 'none';
+                riskFileName.textContent = '';
+            });
+
+            // Clear chat (only visual)
+            clearChatBtn.addEventListener('click', function() {
+                displayMessages = [];
+                chatBody.replaceChildren(document.getElementById('welcome-template').content.cloneNode(true));
+                messageInput.value = '';
+                messageInput.style.height = 'auto';
+                imageUpload.value = '';
+                riskFileUpload.value = '';
+                previewContainer.style.display = 'none';
+                previewImage.src = '';
+                riskFilePreview.style.display = 'none';
+                riskFileName.textContent = '';
+                messageInput.focus();
+            });
+
+            function formatRiskUploadResponse(data) {
+                const labels = {
+                    age_years: 'Age',
+                    pregnancies: 'Pregnancies',
+                    gender: 'Gender',
+                    height_cm: 'Height',
+                    weight_kg: 'Weight',
+                    bmi: 'BMI',
+                    glucose_mg_dl: 'Glucose',
+                    ap_hi: 'Systolic blood pressure',
+                    ap_lo: 'Diastolic blood pressure',
+                    cholesterol_mg_dl: 'Cholesterol',
+                    heart_disease: 'Heart disease history',
+                    smoke: 'Smoking',
+                    alco: 'Alcohol',
+                    active: 'Physical activity',
+                    urine_volume_ml: 'Urine volume',
+                    urine_colour: 'Urine colour',
+                    urine_appearance: 'Urine appearance',
+                    urine_reaction: 'Urine reaction',
+                    urine_sugar_result: 'Urine sugar',
+                    urine_albumin_result: 'Urine albumin',
+                    urine_phosphates_result: 'Urine phosphates',
+                    urine_pus_cells_per_hpf: 'Urine pus cells',
+                    urine_epithelial_cells_per_hpf: 'Urine epithelial cells',
+                    urine_casts_result: 'Urine casts',
+                    serum_creatinine: 'Serum creatinine',
+                    hemoglobin: 'Hemoglobin',
+                    blood_urea: 'Blood urea',
+                    albumin: 'Albumin'
+                };
+                const units = {
+                    age_years: 'years',
+                    height_cm: 'cm',
+                    weight_kg: 'kg',
+                    urine_volume_ml: 'mL',
+                    urine_pus_cells_per_hpf: '/HPF',
+                    urine_epithelial_cells_per_hpf: '/HPF',
+                    bmi: 'kg/m²',
+                    glucose_mg_dl: 'mg/dL',
+                    ap_hi: 'mmHg',
+                    ap_lo: 'mmHg',
+                    cholesterol_mg_dl: 'mg/dL'
+                };
+                const features = Object.entries(data.features || {});
+                const valueLines = features.map(([field, value]) => {
+                    const label = labels[field] || field.replaceAll('_', ' ');
+                    const displayValue = typeof value === 'boolean' ? (value ? 'Yes' : 'No') : String(value);
+                    return `- **${label}**: ${displayValue}${units[field] ? ` ${units[field]}` : ''}`;
+                });
+                const results = data.response || data.risk?.explanation || 'No risk summary was returned.';
+                const extractedValues = valueLines.length
+                    ? valueLines.join('\n')
+                    : 'I could not confidently identify any values in this file.';
+                return [
+                    '**Values read from your report**',
+                    '',
+                    extractedValues,
+                    '',
+                    results,
+                    '',
+                    'Please check the extracted values against your report.'
+                ].join('\n');
+            }
+
+            // Handle form submission
+            chatForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+
+                // Get message from input or transcribed text
+                const message = messageInput.value.trim();
+                if (!message && !imageUpload.files.length && !riskFileUpload.files.length) return;
+                const isRiskUpload = riskFileUpload.files.length > 0;
+
+                // Store image data if available
+                let imageDataUrl = null;
+                if (imageUpload.files.length > 0) {
+                    imageDataUrl = previewImage.src;
+                }
+
+                const welcomePanel = chatBody.querySelector('.welcome-panel');
+                if (welcomePanel) welcomePanel.remove();
+
+                // Add user message to chat
+                const userMessageElement = document.createElement('div');
+                userMessageElement.className = 'message user-message';
+
+                // Create message content with image if available
+                let messageContent = message ? `<p>${message}</p>` : '';
+                if (imageDataUrl) {
+                    messageContent += `
+                        <div class="mt-2">
+                            <img src="${imageDataUrl}" alt="Uploaded image" class="img-fluid rounded" style="max-height: 200px;">
+                        </div>
+                    `;
+                }
+                if (isRiskUpload) {
+                    messageContent += `
+                        <div class="report-attachment-summary">
+                            <i class="fas fa-file-medical" aria-hidden="true"></i>
+                            Lab report attached for value extraction
+                        </div>
+                    `;
+                }
+
+                userMessageElement.innerHTML = messageContent;
+                chatBody.appendChild(userMessageElement);
+
+                // Add thinking indicator
+                const thinkingElement = document.createElement('div');
+                thinkingElement.className = 'message assistant-message thinking';
+                thinkingElement.innerHTML = `
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                `;
+                chatBody.appendChild(thinkingElement);
+
+                // Scroll to bottom
+                chatBody.scrollTop = chatBody.scrollHeight;
+
+                // Clear input
+                messageInput.value = '';
+                messageInput.style.height = 'auto';
+
+                try {
+                    let response;
+
+                    if (isRiskUpload) {
+                        const formData = new FormData();
+                        formData.append('file', riskFileUpload.files[0]);
+                        response = await fetch('/api/risk/upload', {
+                            method: 'POST',
+                            body: formData,
+                            credentials: 'include'
+                        });
+                    } else if (imageUpload.files.length > 0) {
+                        // Create form data for image upload with optional text
+                        const formData = new FormData();
+                        formData.append('text', message);
+                        formData.append('image', imageUpload.files[0]);
+
+                        // Send to backend using the /upload endpoint
+                        response = await fetch('/upload', {
+                            method: 'POST',
+                            body: formData,
+                            credentials: 'include' // Important for cookie handling
+                        });
+                    } else {
+                        // Text-only query using the /chat endpoint with JSON
+                        response = await fetch('/chat', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify({
+                                query: message,
+                                conversation_history: [] // You might want to maintain this if needed
+                            }),
+                            credentials: 'include' // Important for cookie handling
+                        });
+                    }
+
+                    const data = await response.json();
+                    if (!response.ok || data.status === 'error') {
+                        throw new Error(data.response || data.detail || 'The file could not be processed.');
+                    }
+                    if (isRiskUpload) {
+                        data.agent = 'RISK_AGENT';
+                        data.response = formatRiskUploadResponse(data);
+                    }
+
+                    // Remove thinking indicator
+                    chatBody.removeChild(thinkingElement);
+
+                    // Add response to chat
+                    const assistantMessageElement = document.createElement('div');
+                    assistantMessageElement.className = 'message assistant-message';
+
+                    // Get clean text for TTS (without markdown)
+                    const cleanText = removeMarkdown(data.response);
+
+                    // Build HTML content for the response with audio controls
+                    let assistantHtml = `
+                        <div class="agent-tag">${data.agent}</div>
+                        <div>${marked.parse(data.response)}</div>
+                        <div class="audio-controls mt-2">
+                            <button class="btn btn-sm btn-outline-primary play-tts-btn">
+                                <i class="fas fa-play"></i> Play Voice Response
+                            </button>
+                        </div>
+                    `;
+
+                    // Add human validation UI if required
+                    if (data.agent.includes("HUMAN_VALIDATION")) {
+                        assistantHtml += `
+                            <div class="mt-3 p-3 border rounded bg-light">
+                                <p><strong>⚠️ Human Validation Required:</strong> Do you agree with this result?</p>
+                                <button class="btn btn-success btn-sm validate-btn" data-validation="yes">✔ Yes</button>
+                                <button class="btn btn-danger btn-sm validate-btn" data-validation="no">✖ No</button>
+                                <textarea class="form-control mt-2 validation-comments" rows="2" placeholder="Add comments (optional)"></textarea>
+                            </div>
+                        `;
+                    }
+
+                    // Add result image if it exists
+                    if (data.result_image) {
+                        // If the skin lesion segmentation agent was used and both the user uploaded
+                        // an image and we have a result image, display them side by side
+                        if (data.agent === "SKIN_LESION_AGENT, HUMAN_VALIDATION" && imageDataUrl) {
+                            assistantHtml += `
+                                <div class="image-side-by-side">
+                                    <div class="image-container">
+                                        <img src="${imageDataUrl}" alt="Original image" class="img-fluid rounded">
+                                        <div class="image-caption">Original Image</div>
+                                    </div>
+                                    <div class="image-container">
+                                        <img src="${data.result_image}" alt="Segmented image" class="img-fluid rounded">
+                                        <div class="image-caption">Segmentation Result</div>
+                                    </div>
+                                </div>
+                            `;
+                        } else {
+                            // Otherwise just show the result image
+                            assistantHtml += `
+                                <div class="mt-3">
+                                    <img src="${data.result_image}" alt="Result image" class="result-image">
+                                </div>
+                            `;
+                        }
+                    }
+
+                    assistantMessageElement.innerHTML = assistantHtml;
+                    chatBody.appendChild(assistantMessageElement);
+
+                    // Attach validation button events if human validation is required
+                    if (data.agent.includes("HUMAN_VALIDATION")) {
+                        document.querySelectorAll('.validate-btn').forEach(button => {
+                            button.addEventListener('click', async function () {
+                                const validation = this.getAttribute('data-validation');
+                                // Use the closest container to get the textarea value
+                                const comments = this.closest('.p-3').querySelector('.validation-comments').value;
+                                await sendValidation(validation, comments);
+                            });
+                        });
+                    }
+
+                    // Get the play button and add click event to speak text
+                    const playButton = assistantMessageElement.querySelector('.play-tts-btn');
+
+                    playButton.addEventListener('click', async function () {
+                        // Get a reasonable amount of text to convert to speech (limit to 1000 chars to keep requests smaller)
+                        const textForSpeech = cleanText.length > 1000 ? cleanText.substring(0, 1000) + "..." : cleanText;
+
+                        // Disable the button while generating speech
+                        this.disabled = true;
+                        this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating...';
+
+                        try {
+                            // Get the new audio URL
+                            const audioUrl = await generateSpeech(textForSpeech);
+
+                            // Stop and clean up previous audio if playing
+                            if (currentAudio) {
+                                currentAudio.pause();
+                                currentAudio.currentTime = 0;
+                                URL.revokeObjectURL(currentAudio.src);  // Free up memory
+                                currentAudio = null;  // Clear the reference
+                            }
+
+                            // Create a new audio element for the new speech
+                            currentAudio = new Audio(audioUrl);
+
+                            // Set event listeners for button updates
+                            currentAudio.onplay = () => {
+                                this.innerHTML = '<i class="fas fa-pause"></i> Pause';
+                                this.classList.remove('btn-outline-primary');
+                                this.classList.add('btn-primary');
+                                this.disabled = false;
+                            };
+
+                            currentAudio.onpause = () => {
+                                this.innerHTML = '<i class="fas fa-play"></i> Play';
+                                this.classList.remove('btn-primary');
+                                this.classList.add('btn-outline-primary');
+                            };
+
+                            currentAudio.onended = () => {
+                                this.innerHTML = '<i class="fas fa-play"></i> Play Again';
+                                this.classList.remove('btn-primary');
+                                this.classList.add('btn-outline-primary');
+                                URL.revokeObjectURL(audioUrl);  // Free memory after playback
+                                currentAudio = null;  // Ensure reference is cleared
+                            };
+
+                            // Toggle play/pause on button click
+                            this.onclick = () => {
+                                if (currentAudio && currentAudio.paused) {
+                                    currentAudio.play();
+                                } else {
+                                    currentAudio.pause();
+                                }
+                            };
+
+                            // Play the generated speech
+                            const playback = currentAudio.play();
+                            if (playback && typeof playback.catch === 'function') {
+                                playback.catch(error => {
+                                    const failedAudio = currentAudio;
+                                    currentAudio = null;
+                                    if (failedAudio) {
+                                        failedAudio.pause();
+                                        URL.revokeObjectURL(audioUrl);
+                                    }
+                                    handleVoiceFailure(textForSpeech, this, error);
+                                });
+                            }
+                        } catch (error) {
+                            console.error("TTS Error:", error);
+                            handleVoiceFailure(textForSpeech, this, error);
+                        }
+                    });
+
+                    // Store messages for display purposes only
+                    displayMessages.push({
+                        role: "user",
+                        content: message,
+                        image: imageDataUrl
+                    });
+
+                    displayMessages.push({
+                        role: "assistant",
+                        content: data.response,
+                        agent: data.agent,
+                        resultImage: data.result_image
+                    });
+
+                    // Clear file upload preview
+                    imageUpload.value = '';
+                    riskFileUpload.value = '';
+                    previewContainer.style.display = 'none';
+                    riskFilePreview.style.display = 'none';
+                    riskFileName.textContent = '';
+
+                } catch (error) {
+                    console.error("Error:", error);
+                    // Remove thinking indicator
+                    if (thinkingElement.isConnected) thinkingElement.remove();
+
+                    // Add error message
+                    const errorElement = document.createElement('div');
+                    errorElement.className = 'message assistant-message';
+                    const errorTag = document.createElement('div');
+                    errorTag.className = 'agent-tag';
+                    errorTag.textContent = 'System';
+                    const errorText = document.createElement('p');
+                    errorText.className = 'text-danger';
+                    errorText.textContent = error.message || 'Sorry, there was an error processing your request. Please try again.';
+                    errorElement.append(errorTag, errorText);
+                    chatBody.appendChild(errorElement);
+                }
+
+                // Scroll to bottom again
+                chatBody.scrollTop = chatBody.scrollHeight;
+            });
+
+            // Allow sending message with Enter key
+            messageInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    chatForm.dispatchEvent(new Event('submit'));
+                }
+            });
+        });
+
+        // Speech Recorder button function
+        function toggleRecording() {
+            const voiceButton = document.getElementById('voice-record-btn');
+
+            if (!isRecording) {
+                // Start recording
+                navigator.mediaDevices.getUserMedia({ audio: true })
+                    .then(stream => {
+                        const supportedMimeType = typeof MediaRecorder.isTypeSupported === 'function'
+                            ? [
+                                'audio/webm;codecs=opus',
+                                'audio/webm',
+                                'audio/mp4'
+                            ].find(type => MediaRecorder.isTypeSupported(type))
+                            : '';
+                        mediaRecorder = new MediaRecorder(
+                            stream,
+                            supportedMimeType ? { mimeType: supportedMimeType } : undefined
+                        );
+                        audioChunks = [];
+
+                        mediaRecorder.addEventListener('dataavailable', event => {
+                            audioChunks.push(event.data);
+                        });
+
+                        mediaRecorder.addEventListener('stop', () => {
+                            const audioBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType });
+                            transcribeSpeech(audioBlob);
+
+                            // Reset UI
+                            voiceButton.innerHTML = '<i class="fas fa-microphone"></i>';
+                            voiceButton.classList.remove('btn-danger');
+                            voiceButton.classList.add('btn-warning');
+                        });
+
+                        // Start recording
+                        mediaRecorder.start();
+                        isRecording = true;
+
+                        // Update UI
+                        voiceButton.innerHTML = '<i class="fas fa-stop"></i>';
+                        voiceButton.classList.remove('btn-warning');
+                        voiceButton.classList.add('btn-danger');
+                    })
+                    .catch(error => {
+                        console.error('Error accessing microphone:', error);
+                        alert('Could not access microphone. Please check your browser permissions.');
+                    });
+            } else {
+                // Stop recording
+                mediaRecorder.stop();
+                isRecording = false;
+
+                // Update UI to show processing
+                voiceButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+                voiceButton.disabled = true;
+
+                // Each track needs to be stopped to turn off the microphone
+                mediaRecorder.stream.getTracks().forEach(track => track.stop());
+            }
+        }
+
+        function transcribeSpeech(audioBlob) {
+            const voiceButton = document.getElementById('voice-record-btn');
+            const messageInput = document.getElementById('message-input');
+
+            // Create a temporary element to display processing status
+            const statusElement = document.createElement('div');
+            statusElement.className = 'alert alert-info mt-2';
+            statusElement.innerHTML = 'Processing voice input...';
+            document.querySelector('.chat-footer').prepend(statusElement);
+
+            // Use server-side transcription for recorded audio
+            const formData = new FormData();
+            const extension = audioBlob.type.includes('mp4') ? 'm4a' : 'webm';
+            formData.append('audio', audioBlob, `recording.${extension}`);
+
+            fetch('/transcribe', {
+                method: 'POST',
+                body: formData
+            })
+            .then(async response => {
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) {
+                    throw new Error(data.error || `Speech recognition failed (HTTP ${response.status}).`);
+                }
+                return data;
+            })
+            .then(data => {
+                if (data.transcript) {
+                    messageInput.value = data.transcript;
+                    messageInput.focus();
+                } else {
+                    throw new Error(data.error || 'No speech was recognized. Please try again or type your message.');
+                }
+            })
+            .catch(error => {
+                console.error('Transcription error:', error);
+                statusElement.className = 'alert alert-danger mt-2';
+                statusElement.textContent = error.message || 'Failed to transcribe speech. Please type your message.';
+            })
+            .finally(() => {
+                // Clean up
+                setTimeout(() => {
+                    statusElement.remove();
+                    voiceButton.disabled = false;
+                    voiceButton.innerHTML = '<i class="fas fa-microphone"></i>';
+                }, 3000);
+            });
+        }
+
+        function speakWithBrowser(text, button, reason) {
+            if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
+                return false;
+            }
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            const speech = window.speechSynthesis;
+            speech.cancel();
+            button.disabled = true;
+            button.textContent = 'Using browser voice...';
+            button.title = `${reason || 'Server voice is unavailable.'} Using browser speech instead.`;
+            utterance.onend = () => {
+                button.textContent = 'Play Voice Response';
+                button.disabled = false;
+            };
+            utterance.onerror = () => {
+                button.textContent = 'Voice unavailable';
+                button.disabled = false;
+            };
+            speech.speak(utterance);
+            return true;
+        }
+
+        function handleVoiceFailure(text, button, error) {
+            if (!speakWithBrowser(text, button, error.message)) {
+                button.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Voice unavailable';
+                button.title = error.message || 'Voice generation failed.';
+                button.disabled = false;
+            }
+        }
+
+        // Function to generate speech using the backend
+        async function generateSpeech(text) {
+            try {
+                const response = await fetch('/generate-speech', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        text: text
+                    })
+                });
+
+                if (!response.ok) {
+                    const data = await response.json().catch(() => ({}));
+                    throw new Error(data.error || `Voice generation failed (HTTP ${response.status}).`);
+                }
+
+                // Convert response to a playable audio blob
+                const audioBlob = await response.blob();
+                return URL.createObjectURL(audioBlob);
+            } catch (error) {
+                console.error("Error generating speech:", error);
+                throw error;
+            }
+        }
+
+        // Function to send human validated response
+        async function sendValidation(validation, comments) {
+            try {
+                // Create and display a waiting element
+                const waitingEl = document.createElement('div');
+                waitingEl.className = 'alert alert-info mt-2';
+                waitingEl.innerHTML = '⏳ Processing validation...';
+                document.getElementById("chat-body").appendChild(waitingEl);
+
+                const formData = new FormData();
+                formData.append("validation_result", validation);
+                formData.append("comments", comments);
+
+                const response = await fetch("/validate", {
+                    method: "POST",
+                    body: formData,
+                    credentials: 'include'
+                });
+
+                const result = await response.json();
+
+                // Remove waiting indicator
+                waitingEl.remove();
+
+                // Build validated message HTML with audio controls added
+                const validationMsg = document.createElement("div");
+                validationMsg.className = "message assistant-message";
+                validationMsg.innerHTML = `
+                    <div class="agent-tag">HUMAN_VALIDATED</div>
+                    <div>${marked.parse(result.message)}</div>
+                    <div>${marked.parse(result.response)}</div>
+                    <div class="audio-controls mt-2">
+                        <button class="btn btn-sm btn-outline-primary play-tts-btn">
+                            <i class="fas fa-play"></i> Play Voice Response
+                        </button>
+                    </div>
+                `;
+                document.getElementById("chat-body").appendChild(validationMsg);
+
+                // Get clean text for TTS (without markdown)
+                const cleanText = removeMarkdown(result.response);
+
+                // Attach event listener for TTS for validation message
+                const playButton = validationMsg.querySelector('.play-tts-btn');
+                if (playButton) {
+                    playButton.addEventListener('click', async function () {
+                        // Get a reasonable amount of text to convert to speech (limit to 1000 chars to keep requests smaller)
+                        const textForSpeech = cleanText.length > 1000 ? cleanText.substring(0, 1000) + "..." : cleanText;
+
+                        // Disable the button while generating speech
+                        this.disabled = true;
+                        this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating...';
+
+                        try {
+                            // Get the new audio URL
+                            const audioUrl = await generateSpeech(textForSpeech);
+
+                            // Stop and clean up previous audio if playing
+                            if (currentAudio) {
+                                currentAudio.pause();
+                                currentAudio.currentTime = 0;
+                                URL.revokeObjectURL(currentAudio.src);  // Free up memory
+                                currentAudio = null;  // Clear the reference
+                            }
+
+                            // Create a new audio element for the new speech
+                            currentAudio = new Audio(audioUrl);
+
+                            // Set event listeners for button updates
+                            currentAudio.onplay = () => {
+                                this.innerHTML = '<i class="fas fa-pause"></i> Pause';
+                                this.classList.remove('btn-outline-primary');
+                                this.classList.add('btn-primary');
+                                this.disabled = false;
+                            };
+
+                            currentAudio.onpause = () => {
+                                this.innerHTML = '<i class="fas fa-play"></i> Play';
+                                this.classList.remove('btn-primary');
+                                this.classList.add('btn-outline-primary');
+                            };
+
+                            currentAudio.onended = () => {
+                                this.innerHTML = '<i class="fas fa-play"></i> Play Again';
+                                this.classList.remove('btn-primary');
+                                this.classList.add('btn-outline-primary');
+                                URL.revokeObjectURL(audioUrl);  // Free memory after playback
+                                currentAudio = null;  // Ensure reference is cleared
+                            };
+
+                            // Toggle play/pause on button click
+                            this.onclick = () => {
+                                if (currentAudio && currentAudio.paused) {
+                                    currentAudio.play();
+                                } else {
+                                    currentAudio.pause();
+                                }
+                            };
+
+                            // Play the generated speech
+                            const playback = currentAudio.play();
+                            if (playback && typeof playback.catch === 'function') {
+                                playback.catch(error => {
+                                    const failedAudio = currentAudio;
+                                    currentAudio = null;
+                                    if (failedAudio) {
+                                        failedAudio.pause();
+                                        URL.revokeObjectURL(audioUrl);
+                                    }
+                                    handleVoiceFailure(textForSpeech, this, error);
+                                });
+                            }
+                        } catch (error) {
+                            console.error("TTS Error:", error);
+                            handleVoiceFailure(textForSpeech, this, error);
+                        }
+                    });
+                }
+            } catch (error) {
+                console.error("Validation submission failed:", error);
+            }
+        }
+
+        // Helper function to remove markdown for clean TTS
+        function removeMarkdown(text) {
+            if (!text) return '';
+
+            // Remove code blocks
+            text = text.replace(/```[\s\S]*?```/g, 'Code block omitted for speech.');
+
+            // Remove inline code
+            text = text.replace(/`([^`]+)`/g, '$1');
+
+            // Remove headers
+            text = text.replace(/#{1,6}\s+/g, '');
+
+            // Remove bold/italic markers
+            text = text.replace(/(\*\*|__)(.*?)\1/g, '$2');
+            text = text.replace(/(\*|_)(.*?)\1/g, '$2');
+
+            // Remove list markers
+            text = text.replace(/^\s*[\*\-+]\s+/gm, '');
+            text = text.replace(/^\s*\d+\.\s+/gm, '');
+
+            // Remove links, keep text
+            text = text.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+
+            // Remove images
+            text = text.replace(/!\[([^\]]+)\]\([^)]+\)/g, 'Image: $1');
+
+            // Remove blockquotes
+            text = text.replace(/^\>\s+/gm, '');
+
+            // Handle line breaks sensibly for speech
+            text = text.replace(/\n{2,}/g, '. ');
+            text = text.replace(/\n/g, ' ');
+
+            return text;
+        }
+    </script>
+</body>
+</html>
